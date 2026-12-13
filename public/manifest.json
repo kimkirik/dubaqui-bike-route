@@ -1,0 +1,31 @@
+{
+  "name": "두바퀴 — 전국 공식 자전거도로 & 내비게이션",
+  "short_name": "두바퀴",
+  "description": "시장길·혼잡구역 자동 우회, 실제 횡단보도 정밀 안내, 집·회사 원탭 길찾기, 진행방향 위 회전 GPS 자전거 내비게이션",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#edf3ef",
+  "theme_color": "#065f46",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

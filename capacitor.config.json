@@ -1,0 +1,13 @@
+{
+  "appId": "com.kimkirik.dubaquibike",
+  "appName": "두바퀴",
+  "webDir": "dist",
+  "android": {
+    "appendUserAgent": "DubaquiBikeRoute/4.2.0 (+https://kirik-apps.pages.dev/)"
+  },
+  "plugins": {
+    "Geolocation": {
+      "permissions": ["location", "coarseLocation"]
+    }
+  }
+}

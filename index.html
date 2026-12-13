@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#065f46" />
+    <meta name="description" content="실제 횡단보도 정밀 카운트 · 시장길 무조건 우회 · 집·회사 원탭 길찾기 · 진행방향 위 회전 GPS 내비! 두바퀴 4.2" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:site_name" content="두바퀴 자전거 길찾기" />
+    <meta property="og:title" content="두바퀴 4.2 — 시장길 우회 · 집·회사 원탭 · 전국 자전거 내비" />
+    <meta property="og:description" content="실제 건너는 횡단보도만 정확히 안내! 전통시장·혼잡구역 무조건 우회, 집·회사 원탭 길찾기, 진행방향 위 회전 GPS 내비게이션" />
+    <meta property="og:url" content="https://dubaqui-bike-route.vercel.app/" />
+    <meta property="og:image" content="https://dubaqui-bike-route.vercel.app/icon-512.png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="두바퀴 4.2 — 시장길 우회 · 집·회사 원탭 · 전국 자전거 내비" />
+    <meta name="twitter:description" content="실제 건너는 횡단보도 정밀 안내! 전통시장·혼잡구역 무조건 우회, 집·회사 원탭 길찾기, 회전 GPS 내비" />
+    <meta name="twitter:image" content="https://dubaqui-bike-route.vercel.app/icon-512.png" />
+    <title>두바퀴 4.2 — 시장길 우회 · 집·회사 원탭 · 전국 자전거 내비</title>
+    <link rel="preconnect" href="https://brouter.de" />
+    <link rel="preconnect" href="https://nominatim.openstreetmap.org" />
+    <link rel="preconnect" href="https://photon.komoot.io" />
+    <link rel="preconnect" href="https://kirik-apps.pages.dev" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" href="./favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./style.css" />
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <div id="mapViewport" class="map-viewport">
+        <div id="map" aria-label="자전거 경로 지도"></div>
+      </div>
+
+      <header class="topbar" id="topbar">
+        <a class="brand" href="#" aria-label="두바퀴 홈">
+          <span class="brand-icon"><img src="./favicon.png" width="40" height="40" alt="" /></span>
+          <span class="brand-text">
+            <b>두바퀴 <em class="ver-badge">4.2</em></b>
+            <small>정밀 횡단보도 · 시장길 우회</small>
+          </span>
+        </a>
+        <div class="topbar-actions">
+          <button id="openFavsBtn" class="pill-button fav-pill" type="button" aria-label="즐겨찾기 목록 열기" title="즐겨찾기 경로 목록">
+            <span aria-hidden="true">★</span>
+            <span id="favCountBadge">0</span>
+          </button>
+          <button id="toggleBikeLayerBtn" class="icon-button bike-layer-btn is-active" type="button" aria-label="공식 자전거도로 지도 켜기/끄기" title="공식 자전거도로 지도 표시 (전용 실선 / 겸용 점선)" aria-pressed="true">
+            <span aria-hidden="true">🚲</span>
+          </button>
+          <button id="editCrossingsBtn" class="icon-button crossing-pin-btn" type="button" aria-label="횡단보도 직접 찍기 및 위성 스캔" title="위성 지도에서 횡단보도 직접 찍기">
+            <span aria-hidden="true">🚦</span>
+          </button>
+          <button id="googleAuthBtn" class="icon-button google-icon-btn" type="button" aria-label="구글 로그인 및 동기화" title="구글 계정 로그인">
+            <span class="g-logo" aria-hidden="true">G</span>
+            <span class="g-online-dot" aria-hidden="true"></span>
+          </button>
+          <button id="settingsBtn" class="icon-button" type="button" aria-label="앱 안내 및 엔진 정보" title="앱 안내">
+            <span aria-hidden="true">ⓘ</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="bikeLayerLegend" class="bike-layer-legend" aria-label="공식 자전거도로 범례">
+        <span><i class="leg-solid"></i> 전용도로</span>
+        <span><i class="leg-dashed"></i> 겸용도로</span>
+      </div>
+
+      <!-- 횡단보도 직접 찍기 바 -->
+      <section id="crossingEditBar" class="crossing-edit-bar" hidden aria-live="polite">
+        <div class="crossing-edit-text">
+          <strong id="crossingEditTitle">🚦 횡단보도·신호등 직접 수정 모드 (저장 0곳)</strong>
+          <small id="crossingEditSub">경로 위 신호등을 터치하면 바로 무신호 변경·삭제되며, 지도를 눌러 새로 찍을 수도 있어요.</small>
+        </div>
+        <div class="crossing-type-row three-col" role="group" aria-label="횡단보도·신호등 편집 모드">
+          <button id="pinTypeSignalBtn" class="pin-type-btn active" type="button">🔴 신호 추가</button>
+          <button id="pinTypeUnsignalBtn" class="pin-type-btn" type="button">🟡 무신호 변경</button>
+          <button id="pinTypeRemoveBtn" class="pin-type-btn" type="button">🗑️ 신호 삭제</button>
+        </div>
+        <div class="crossing-edit-actions two-col">
+          <button id="recalcCrossingBtn" class="recalc-btn" type="button">↻ 경로 재계산</button>
+          <button id="doneCrossingsBtn" class="done-crossing-btn" type="button">완료</button>
+        </div>
+      </section>
+
+      <!-- 실시간 주행 모드 상단 배너 -->
+      <section id="navBanner" class="nav-banner" hidden aria-live="polite">
+        <div id="navTurnArea" class="nav-turn" role="button" tabindex="0" title="터치하면 현재 안내 음성을 다시 듣습니다">
+          <span id="navTurnIcon" class="nav-turn-icon">↑</span>
+          <div class="nav-turn-text">
+            <strong id="navTurnText">경로를 따라 주행하세요</strong>
+            <small id="navSubText">GPS 수신 중…</small>
+          </div>
+        </div>
+        <div class="nav-stats">
+          <div><b id="navSpeed">0</b><small>km/h</small></div>
+          <div><b id="navRemain">—</b><small>남은 거리</small></div>
+          <div class="nav-actions">
+            <button id="navVoiceBtn" class="nav-voice-btn" type="button" aria-pressed="true" title="음성 안내 켜기/끄기">🔊 음성</button>
+            <button id="navRerouteBtn" class="nav-reroute-btn" type="button" hidden>재탐색</button>
+            <button id="stopNavBtn" class="nav-stop-btn" type="button">종료</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 접힌 검색 요약 바 -->
+      <section id="searchMiniBar" class="search-mini-bar" hidden aria-label="출발지 도착지 요약">
+        <button id="miniStartBtn" class="mini-point-btn" type="button">
+          <span class="mini-badge start">★</span>
+          <span id="miniStartText">출발지 입력</span>
+        </button>
+        <span class="mini-arrow" aria-hidden="true">→</span>
+        <button id="miniEndBtn" class="mini-point-btn" type="button">
+          <span class="mini-badge end">🏁</span>
+          <span id="miniEndText">도착지 입력</span>
+        </button>
+        <button id="miniRunSearchBtn" class="mini-run-btn" type="button" hidden>경로찾기</button>
+        <button id="expandSearchBtn" class="mini-expand-btn" type="button" title="검색창 열기" aria-label="검색창 열기">▾</button>
+      </section>
+
+      <!-- 경로 계산 중 플로팅 알약 -->
+      <div id="routeLoadingPill" class="route-loading-pill" hidden role="status" aria-live="polite">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <span id="routeLoadingText">5가지 자전거 경로를 찾고 있어요…</span>
+      </div>
+
+      <!-- 지도에서 내 장소 찍기 상단 바 -->
+      <div id="placePickBar" class="place-pick-bar" hidden role="status" aria-live="polite">
+        <span id="placePickText">📍 지도를 터치해 장소 위치를 선택하세요</span>
+        <button id="cancelPlacePickBtn" class="place-pick-cancel-btn" type="button">취소</button>
+      </div>
+
+      <!-- 경로 검색 카드 -->
+      <section id="routeCard" class="route-card" aria-label="자전거 경로 검색">
+        <div class="route-card-head">
+          <span>출발 · 도착지 검색</span>
+          <button id="hideSearchBtn" class="hide-search-btn" type="button">🗺️ 지도 보기 ▴</button>
+        </div>
+        <div class="route-fields">
+          <div class="route-symbols" id="routeSymbols">
+            <span class="dot start sym-star" title="출발">★</span>
+            <span class="route-dash"></span>
+            <span class="dot via" id="viaDot" hidden></span>
+            <span class="route-dash" id="viaDash" hidden></span>
+            <span class="dot end sym-flag" title="도착">🏁</span>
+          </div>
+          <div class="inputs">
+            <div class="field-row">
+              <input id="startInput" autocomplete="off" placeholder="출발지 입력 또는 지도 터치" aria-label="출발지" />
+              <button id="locateBtn" class="locate" type="button" title="현재 위치 사용" aria-label="현재 위치 사용">◎</button>
+            </div>
+            <div class="field-divider"></div>
+            <div class="field-row" id="viaRow" hidden>
+              <input id="viaInput" autocomplete="off" placeholder="경유지 입력 또는 지도 터치" aria-label="경유지" />
+              <button id="removeViaBtn" class="mini-clear" type="button" title="경유지 삭제" aria-label="경유지 삭제">×</button>
+            </div>
+            <div class="field-divider" id="viaDivider" hidden></div>
+            <div class="field-row">
+              <input id="endInput" autocomplete="off" placeholder="도착지 입력 또는 지도 터치" aria-label="도착지" />
+              <button id="addViaBtn" class="mini-add" type="button" title="경유지 추가" aria-label="경유지 추가">+</button>
+            </div>
+          </div>
+          <button id="swapBtn" class="swap" type="button" aria-label="출발지와 도착지 바꾸기" title="출발/도착 바꾸기">↕</button>
+        </div>
+
+        <div id="suggestions" class="suggestions" hidden></div>
+
+        <!-- 집·회사·내 장소 원탭 빠른 선택 바 -->
+        <div id="savedPlacesBar" class="saved-places-bar" aria-label="집·회사·내 장소 빠른 선택">
+          <div id="savedPlacesChips" class="saved-places-chips"></div>
+          <button id="openPlacesBtn" class="places-manage-btn" type="button" title="집·회사·자주 가는 곳 등록 및 관리">⚙️ 장소</button>
+        </div>
+
+        <!-- 빠른 즐겨찾기 칩 바 -->
+        <div id="quickFavBar" class="quick-fav-bar" hidden>
+          <div class="quick-fav-head">
+            <span>★ 내 즐겨찾기 빠른 출발</span>
+            <button id="manageFavsLink" class="text-link-btn" type="button">전체 관리</button>
+          </div>
+          <div id="quickFavChips" class="quick-fav-chips"></div>
+        </div>
+
+        <div class="chip-section">
+          <span class="chip-label">검색 방식 선택 (5가지 경로를 한 번에 비교하고 선택한 모드를 기본 표시)</span>
+          <div class="search-mode-grid" id="searchModePicker" role="radiogroup" aria-label="기본 경로 검색 방식 선택">
+            <button class="search-mode-btn is-active" type="button" data-mode="bike" aria-pressed="true">🚲 1. 자전거도로</button>
+            <button class="search-mode-btn" type="button" data-mode="alley" aria-pressed="false">🏘️ 2. 골목길(차·사람)</button>
+            <button class="search-mode-btn" type="button" data-mode="foot" aria-pressed="false">🚶‍♂️ 3. 사람길(도보·인도)</button>
+            <button class="search-mode-btn" type="button" data-mode="nosignal" aria-pressed="false">🚦 신호피해 가기</button>
+            <button class="search-mode-btn" type="button" data-mode="shortest" aria-pressed="false">⚡ 무조건 최단거리</button>
+          </div>
+          <div class="pref-chips" role="group" aria-label="세부 주행 옵션">
+            <label class="chip">
+              <input id="optPreferCycleways" type="checkbox" checked />
+              <span>🚲 자전거길 가산</span>
+            </label>
+            <label class="chip">
+              <input id="optPreferNarrow" type="checkbox" checked />
+              <span>🏘️ 골목·보도 허용</span>
+            </label>
+            <label class="chip">
+              <input id="optAvoidSignals" type="checkbox" checked />
+              <span>🚦 신호 회피</span>
+            </label>
+            <label class="chip">
+              <input id="optAvoidCrowded" type="checkbox" checked />
+              <span>🚫 시장·혼잡길 우회</span>
+            </label>
+            <label class="chip">
+              <input id="optAvoidHills" type="checkbox" />
+              <span>⛰️ 오르막 회피</span>
+            </label>
+          </div>
+        </div>
+
+        <button id="searchBtn" class="search-button" type="button">
+          <span>5가지 경로 비교 찾기</span>
+          <span aria-hidden="true">→</span>
+        </button>
+        <p id="notice" class="notice" role="status">출발지·도착지를 검색하거나 즐겨찾기에서 바로 선택하세요.</p>
+      </section>
+
+      <!-- 경로 비교 & 상세 결과 하단 카드 -->
+      <section id="resultCard" class="result-card" hidden aria-live="polite">
+        <button id="toggleResultSheetBtn" class="result-sheet-handle" type="button" aria-expanded="true">
+          <span class="sheet-pill" aria-hidden="true"></span>
+          <span id="resultSheetToggleLabel">▾ 지도 크게 보기</span>
+        </button>
+        <div class="route-tabs" id="routeTabs" role="tablist" aria-label="경로 비교 선택"></div>
+
+        <div class="result-body">
+          <div class="result-top">
+            <div class="metrics">
+              <div><strong id="distance">—</strong><small>실제 거리</small></div>
+              <span class="metric-divider"></span>
+              <div><strong id="duration">—</strong><small id="durationSub">대기 포함</small></div>
+              <span class="metric-divider"></span>
+              <div><strong id="signalStat">—</strong><small>🔴 신호횡단</small></div>
+              <span class="metric-divider"></span>
+              <div><strong id="unsignalStat">—</strong><small>🟡 무신호</small></div>
+            </div>
+          </div>
+
+          <div class="road-bar-wrap" id="roadBarWrap">
+            <div class="road-bar-labels">
+              <span id="narrowLabel">도로 구성 비율 —</span>
+              <span id="majorLabel"></span>
+            </div>
+            <div class="road-bar" aria-hidden="true">
+              <div id="barBike" class="bar-seg bike" style="width: 0%"></div>
+              <div id="barSharedBike" class="bar-seg shared-bike" style="width: 0%"></div>
+              <div id="barAlley" class="bar-seg alley" style="width: 0%"></div>
+              <div id="barSidewalk" class="bar-seg sidewalk" style="width: 0%"></div>
+              <div id="barFootpath" class="bar-seg footpath" style="width: 0%"></div>
+              <div id="barRoad" class="bar-seg road" style="width: 0%"></div>
+            </div>
+            <div class="road-legend" id="roadLegend"></div>
+          </div>
+
+          <p id="routeNote" class="route-note"></p>
+
+          <div class="result-footer">
+            <button id="startNavBtn" class="nav-start-button" type="button">▶ 주행</button>
+            <button id="saveFavBtn" class="fav-save-button" type="button" title="이 경로를 즐겨찾기에 추가">☆ 저장</button>
+            <button id="editRouteBtn" class="edit-route-button" type="button">수정</button>
+            <button id="clearBtn" class="close-button" type="button" aria-label="경로 지우기" title="경로 지우기">×</button>
+          </div>
+
+          <div class="external-maps-row two-col">
+            <button id="openKakaoBtn" class="ext-map-btn kakao" type="button">카카오맵 자전거 ↗</button>
+            <button id="openNaverBtn" class="ext-map-btn naver" type="button">네이버 도보(횡단보도) ↗</button>
+          </div>
+        </div>
+      </section>
+
+      <button id="recenterBtn" class="recenter" type="button" aria-label="경로 전체 보기 또는 내 위치" title="지도 맞추기">⌖</button>
+
+      <!-- 주행 전용 우측 하단 지도 컨트롤 -->
+      <div id="navControls" class="nav-controls" hidden aria-label="주행 지도 조작">
+        <button id="navHeadingModeBtn" class="nav-ctrl-btn is-heading-up" type="button" title="진행방향 위 / 북쪽 고정 전환" aria-pressed="true">
+          <span id="navCompassNeedle" class="nav-compass-needle" aria-hidden="true">🧭</span>
+          <small id="navHeadingModeLabel">진행방향</small>
+        </button>
+        <button id="navZoomInBtn" class="nav-ctrl-btn nav-zoom-btn" type="button" aria-label="지도 확대" title="확대">+</button>
+        <button id="navZoomOutBtn" class="nav-ctrl-btn nav-zoom-btn" type="button" aria-label="지도 축소" title="축소">−</button>
+        <button id="navCenterBtn" class="nav-ctrl-btn nav-gps-btn" type="button" aria-label="내 GPS 위치로 이동" title="내 위치">⌖</button>
+      </div>
+
+      <footer>
+        © Kimkirik · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OSM</a> · <a href="https://www.cyclosm.org/" target="_blank" rel="noreferrer">CyclOSM</a> · <a href="https://brouter.de/" target="_blank" rel="noreferrer">BRouter</a>
+      </footer>
+    </main>
+
+    <!-- 즐겨찾기 & 구글 로그인 클라우드 동기화 다이얼로그 -->
+    <dialog id="favoritesDialog" class="fav-dialog">
+      <div class="dialog-head">
+        <div>
+          <span class="eyebrow">GOOGLE CLOUD SYNC</span>
+          <h2>★ 즐겨찾기 경로 & 구글 로그인</h2>
+        </div>
+        <button id="closeFavDialogBtn" class="close-button" type="button" aria-label="닫기">×</button>
+      </div>
+
+      <!-- 구글 로그인 / 동기화 상태 박스 -->
+      <section class="google-sync-box" id="googleSyncBox">
+        <div id="googleLoggedOutView">
+          <p class="sync-intro">
+            <b>구글 계정</b>으로 로그인하면 스마트폰 APK와 PC 웹 어디서든 내 즐겨찾기 경로 목록을 그대로 불러오고 자동 저장합니다.
+          </p>
+          <div class="quick-account-row">
+            <span>빠른 계정 선택:</span>
+            <button id="quickKirikEmailBtn" class="quick-email-chip" type="button">G kimkirik00@gmail.com</button>
+          </div>
+          <div class="google-form-row">
+            <input id="googleEmailInput" type="email" autocomplete="email" placeholder="구글 이메일 (예: kimkirik00@gmail.com)" aria-label="구글 이메일 주소" />
+            <input id="googlePinInput" type="password" autocomplete="off" placeholder="동기화 암호 (선택)" aria-label="동기화 암호(선택)" class="pin-input" />
+          </div>
+          <button id="googleLoginSubmitBtn" class="google-login-btn" type="button">
+            <span class="g-logo">G</span>
+            <span>Google 계정으로 로그인 및 즐겨찾기 가져오기</span>
+          </button>
+          <div id="gisButtonContainer" class="gis-btn-wrap" hidden></div>
+          <details class="gis-config-details">
+            <summary>공식 Google OAuth 원탭 설정 (선택)</summary>
+            <div class="gis-config-inner">
+              <input id="gisClientIdInput" type="text" placeholder="Google Web Client ID (.apps.googleusercontent.com)" />
+              <button id="saveGisClientBtn" type="button" class="mini-btn">적용</button>
+            </div>
+          </details>
+        </div>
+
+        <div id="googleLoggedInView" hidden>
+          <div class="logged-in-row">
+            <div class="user-badge">
+              <span class="g-avatar" id="googleAvatar">G</span>
+              <div>
+                <strong id="googleUserEmail">kimkirik00@gmail.com</strong>
+                <small id="googleSyncTime">클라우드 실시간 동기화 켜짐</small>
+              </div>
+            </div>
+            <div class="sync-actions">
+              <button id="pullCloudFavsBtn" class="sync-btn" type="button" title="클라우드에서 최신 즐겨찾기 가져오기">↻ 불러오기</button>
+              <button id="googleLogoutBtn" class="logout-btn" type="button">로그아웃</button>
+            </div>
+          </div>
+        </div>
+        <p id="syncStatusMsg" class="sync-status-msg" hidden></p>
+      </section>
+
+      <!-- 현재 선택된 경로 바로 추가 바 -->
+      <div id="addCurrentRouteBar" class="add-current-bar" hidden>
+        <input id="newFavTitleInput" type="text" maxlength="60" placeholder="즐겨찾기 별칭 (예: 출근길 골목 최단)" aria-label="즐겨찾기 이름" />
+        <button id="confirmAddFavBtn" class="add-fav-confirm-btn" type="button">★ 저장</button>
+      </div>
+
+      <!-- 즐겨찾기 목록 -->
+      <div class="fav-list-head">
+        <strong>저장된 즐겨찾기 경로 (<span id="favListCount">0</span>)</strong>
+      </div>
+      <div id="favListContainer" class="fav-list"></div>
+    </dialog>
+
+    <!-- 집·회사·내 장소 등록 및 관리 다이얼로그 -->
+    <dialog id="placesDialog" class="fav-dialog places-dialog">
+      <div class="dialog-head">
+        <div>
+          <span class="eyebrow">MY PLACES</span>
+          <h2>📍 내 장소 (집 · 회사 · 자주 가는 곳)</h2>
+        </div>
+        <button id="closePlacesDialogBtn" class="close-button" type="button" aria-label="닫기">×</button>
+      </div>
+
+      <section class="place-form-box" aria-label="장소 등록 및 수정">
+        <div id="placeSlotPicker" class="place-slot-row" role="group" aria-label="장소 구분 선택">
+          <button class="place-slot-btn is-active" type="button" data-slot="home" data-icon="🏠" data-default-name="집">🏠 집</button>
+          <button class="place-slot-btn" type="button" data-slot="work" data-icon="🏢" data-default-name="회사">🏢 회사</button>
+          <button class="place-slot-btn" type="button" data-slot="custom" data-icon="🏫" data-default-name="학교">🏫 학교</button>
+          <button class="place-slot-btn" type="button" data-slot="custom" data-icon="💪" data-default-name="운동">💪 운동</button>
+          <button class="place-slot-btn" type="button" data-slot="custom" data-icon="📍" data-default-name="">📍 기타</button>
+        </div>
+
+        <input id="placeNameInput" class="place-input" type="text" maxlength="24" placeholder="장소 이름 (예: 집, 회사, 헬스장)" aria-label="장소 이름" />
+
+        <div class="place-search-wrap">
+          <input id="placeAddressInput" class="place-input" type="text" autocomplete="off" placeholder="도로명 주소 또는 건물·역 이름 검색" aria-label="주소 또는 장소 검색" />
+          <div id="placeSuggestions" class="place-suggestions" hidden></div>
+        </div>
+
+        <div class="place-quick-btns">
+          <button id="placeUseGpsBtn" class="place-util-btn" type="button">◎ 현재 위치로 지정</button>
+          <button id="placePickOnMapBtn" class="place-util-btn" type="button">🗺️ 지도에서 찍기</button>
+        </div>
+
+        <p id="placeSelectedPreview" class="place-preview">주소를 검색하거나 현재 위치·지도 찍기로 좌표를 지정하세요.</p>
+
+        <div class="place-form-actions">
+          <button id="savePlaceBtn" class="place-save-btn" type="button">💾 내 장소 저장</button>
+          <button id="resetPlaceFormBtn" class="place-reset-btn" type="button" hidden>취소</button>
+        </div>
+      </section>
+
+      <div class="fav-list-head">
+        <strong>등록된 내 장소 (<span id="savedPlacesCount">0</span>)</strong>
+      </div>
+      <div id="savedPlacesList" class="place-list"></div>
+    </dialog>
+
+    <!-- 앱 안내 다이얼로그 -->
+    <dialog id="settingsDialog">
+      <form method="dialog">
+        <div class="dialog-head">
+          <div>
+            <span class="eyebrow">DUBAQUI v4.2.0</span>
+            <h2>두바퀴 v4.2.0 앱 안내</h2>
+          </div>
+          <button class="close-button" value="cancel" aria-label="닫기">×</button>
+        </div>
+        <p><b>현재 버전: v4.2.0</b> · <b>실제 건너는 횡단보도 정밀 카운트</b>와 <b>기본 경로 우선 즉시 표시</b>, <b>한국 장소·주소 3중 검색</b>, <b>오프라인 최근 경로 캐시</b>를 탑재했습니다.</p>
+        <ul class="info-list">
+          <li><b>🚫 시장길·보행밀집구역 무조건 우회</b>: 전국 전통시장 표준 DB(1,382곳)와 OSM 시장길·아케이드·보행전용 거리를 자동 차단해 붐비는 시장 관통을 막습니다.</li>
+          <li><b>🏠 집 · 🏢 회사 · 내 장소 원탭 등록·길찾기</b>: 검색창 위 칩을 한 번만 누르면 내 GPS 현재 위치에서 집·회사까지 바로 경로를 찾습니다.</li>
+          <li><b>🧭 진행방향 위 내비게이션 회전</b>: 주행 중 내가 가는 방향이 항상 화면 위(↑)를 향하도록 지도가 부드럽게 회전하며 한국어 음성으로 안내합니다.</li>
+          <li><b>🗺️ 검색 즉시 지도 우선 노출</b>: 장소를 선택하거나 경로를 찾으면 검색창이 자동으로 숨겨져 지도를 넓게 볼 수 있습니다.</li>
+          <li><b>🚲 공식 자전거도로 지도 · 틀린 신호등 제거</b>: 상단 🚲 버튼으로 공식 자전거도로(전용 실선/겸용 점선)를 표시하고, 잘못된 신호등은 터치 즉시 영구 제거할 수 있습니다.</li>
+        </ul>
+        <p class="small-print">보행자 겸용 인도와 골목길에서는 보행자 안전을 최우선으로 배려하며 서행해 주세요.</p>
+        <div class="dialog-actions">
+          <button value="cancel" class="primary">확인</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
