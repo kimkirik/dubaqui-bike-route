@@ -246,10 +246,6 @@
           </div>
 
           <div class="road-bar-wrap" id="roadBarWrap">
-            <div class="road-bar-labels">
-              <span id="narrowLabel">도로 구성 비율 —</span>
-              <span id="majorLabel"></span>
-            </div>
             <div class="road-bar" aria-hidden="true">
               <div id="barBike" class="bar-seg bike" style="width: 0%"></div>
               <div id="barSharedBike" class="bar-seg shared-bike" style="width: 0%"></div>
@@ -261,7 +257,7 @@
             <div class="road-legend" id="roadLegend"></div>
           </div>
 
-          <p id="routeNote" class="route-note"></p>
+          <p id="routeNote" class="route-note" title="눌러서 전체 안내 보기"></p>
 
           <div class="result-footer">
             <button id="startNavBtn" class="nav-start-button" type="button">▶ 주행</button>
@@ -270,7 +266,8 @@
             <button id="clearBtn" class="close-button" type="button" aria-label="경로 지우기" title="경로 지우기">×</button>
           </div>
 
-          <div class="external-maps-row two-col">
+          <button id="toggleExtMapsBtn" class="ext-maps-toggle" type="button" aria-expanded="false">다른 지도로 열기 ▾</button>
+          <div id="externalMapsRow" class="external-maps-row two-col" hidden>
             <button id="openKakaoBtn" class="ext-map-btn kakao" type="button">카카오맵 자전거 ↗</button>
             <button id="openNaverBtn" class="ext-map-btn naver" type="button">네이버 도보(횡단보도) ↗</button>
           </div>

@@ -844,7 +844,7 @@ body {
 
 /* 도로 구성 비율 막대 */
 .road-bar-wrap {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .road-bar-labels {
@@ -886,7 +886,7 @@ body {
 .road-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 10px;
+  gap: 4px 8px;
   margin-top: 6px;
   font-size: 11px;
   color: #334155;
@@ -907,10 +907,19 @@ body {
 }
 
 .route-note {
-  margin: 8px 0 0;
+  margin: 7px 0 0;
   color: var(--muted);
   font-size: 11px;
-  line-height: 1.45;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.route-note.is-expanded {
+  white-space: normal;
+  overflow: visible;
 }
 
 .result-footer {
@@ -958,7 +967,7 @@ body {
   position: absolute;
   z-index: 440;
   right: 12px;
-  bottom: max(106px, calc(env(safe-area-inset-bottom) + 98px));
+  bottom: max(116px, calc(env(safe-area-inset-bottom) + 106px));
   width: 44px;
   height: 44px;
   border: 1px solid rgba(255, 255, 255, 0.85);
@@ -970,14 +979,14 @@ body {
 }
 
 .shell.has-result .recenter {
-  bottom: max(265px, calc(env(safe-area-inset-bottom) + 255px));
+  bottom: max(248px, calc(env(safe-area-inset-bottom) + 236px));
 }
 
 footer {
   position: absolute;
   z-index: 400;
   left: 12px;
-  bottom: max(8px, env(safe-area-inset-bottom));
+  bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px));
   padding: 3px 7px;
   border-radius: 7px;
   background: rgba(255, 255, 255, 0.82);
@@ -1095,21 +1104,69 @@ dialog form > p {
 }
 
 @media (max-width: 600px) {
+  .topbar {
+    width: calc(100% - 16px);
+    height: 50px;
+    padding: 0 6px 0 8px;
+    border-radius: 15px;
+  }
+  .brand {
+    gap: 7px;
+  }
+  .brand-icon,
+  .brand-icon img {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 10px;
+  }
+  .brand b {
+    font-size: 14.5px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .ver-badge {
+    font-size: 9.5px;
+    padding: 1px 5px;
+    flex-shrink: 0;
+  }
+  .brand small {
+    display: none;
+  }
+  .topbar-actions {
+    gap: 3px;
+  }
+  .topbar-actions .icon-button {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    font-size: 14px;
+  }
+  .google-icon-btn {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  .fav-pill {
+    height: 30px;
+    padding: 0 7px;
+    font-size: 11px;
+    gap: 3px;
+  }
   .route-card {
     left: 12px;
     width: calc(100% - 24px);
   }
   .result-card {
-    left: 12px;
+    left: 10px;
     transform: none;
-    width: calc(100% - 24px);
-    bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));
+    width: calc(100% - 20px);
+    bottom: max(42px, calc(env(safe-area-inset-bottom) + 32px));
   }
   .metrics strong {
     font-size: 16px;
   }
   .shell.has-result .recenter {
-    bottom: max(258px, calc(env(safe-area-inset-bottom) + 248px));
+    bottom: max(240px, calc(env(safe-area-inset-bottom) + 228px));
   }
 }
 
@@ -1906,12 +1963,29 @@ dialog form > p {
   color: #fff;
 }
 
+.ext-maps-toggle {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 4px 0 0;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font: 700 11px inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.external-maps-row[hidden] {
+  display: none !important;
+}
+
 .external-maps-row {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   gap: 6px;
-  margin-top: 8px;
-  padding-top: 8px;
+  margin-top: 6px;
+  padding-top: 6px;
   border-top: 1px solid var(--line);
 }
 
@@ -1949,7 +2023,7 @@ dialog form > p {
 }
 
 .shell.has-result .recenter {
-  bottom: max(305px, calc(env(safe-area-inset-bottom) + 295px));
+  bottom: max(248px, calc(env(safe-area-inset-bottom) + 236px));
 }
 
 .crossing-edit-actions.two-col,
@@ -2218,6 +2292,7 @@ dialog form > p {
 .result-card.is-collapsed .route-tabs,
 .result-card.is-collapsed .road-bar-wrap,
 .result-card.is-collapsed .route-note,
+.result-card.is-collapsed .ext-maps-toggle,
 .result-card.is-collapsed .external-maps-row,
 .result-card.is-collapsed .fav-save-button,
 .result-card.is-collapsed .edit-route-button {
@@ -2249,7 +2324,7 @@ dialog form > p {
   position: absolute;
   z-index: 525;
   right: 12px;
-  bottom: max(22px, calc(env(safe-area-inset-bottom) + 16px));
+  bottom: max(44px, calc(env(safe-area-inset-bottom) + 34px));
   display: flex;
   flex-direction: column;
   align-items: flex-end;

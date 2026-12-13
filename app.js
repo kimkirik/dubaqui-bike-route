@@ -852,6 +852,18 @@ import {
     if (locations.start && locations.end) runRouteSearch(false);
   });
 
+  $('toggleExtMapsBtn').addEventListener('click', () => {
+    const row = $('externalMapsRow');
+    const isHidden = row.hidden;
+    row.hidden = !isHidden;
+    $('toggleExtMapsBtn').setAttribute('aria-expanded', String(isHidden));
+    $('toggleExtMapsBtn').textContent = isHidden ? '다른 지도로 열기 ▴' : '다른 지도로 열기 ▾';
+  });
+
+  $('routeNote').addEventListener('click', () => {
+    $('routeNote').classList.toggle('is-expanded');
+  });
+
   $('openKakaoBtn').addEventListener('click', () => {
     if (!locations.start || !locations.end) return;
     const s = locations.start;
@@ -1814,23 +1826,7 @@ import {
       btn.className = `route-tab${route.modeId === selectedModeId ? ' active' : ''}`;
       btn.setAttribute('aria-selected', String(route.modeId === selectedModeId));
 
-      const officialPct = route.officialBikePct ?? route.cyclewayPct ?? 0;
-      const sigText =
-        route.signalCount === null
-          ? '정보없음'
-          : route.modeId === 'bike'
-            ? officialPct >= 5
-              ? `🚲공식길 ${officialPct}% · 🔴${route.signalCount ?? 0}`
-              : `공식길 없음 · 🔴${route.signalCount ?? 0}`
-            : route.signalCount === 0
-              ? `🔴신호 0 · 🟡${route.unsignalCount ?? 0}`
-              : `🔴신호 ${route.signalCount} · 🟡${route.unsignalCount ?? 0}`;
-
-      btn.innerHTML = `
-        <span class="tab-title"><span class="tab-dot" style="background:${route.color}"></span>${route.shortLabel}</span>
-        <span class="tab-meta">${formatShortDistance(route.distanceM)} · ${formatDuration(route.seconds)}</span>
-        <span class="tab-sub${route.signalCount !== null && route.signalCount <= 3 ? ' good' : ''}">${sigText}</span>
-      `;
+      btn.innerHTML = `<span class="tab-title"><span class="tab-dot" style="background:${route.color}"></span>${route.shortLabel}</span>`;
       btn.addEventListener('click', () => {
         selectedModeId = route.modeId;
         syncSearchModePicker(selectedModeId);
@@ -1878,8 +1874,6 @@ import {
       const sidewalkPct = route.sidewalkPct ?? 0;
       const footpathPct = route.footpathPct ?? 0;
       const roadPct = route.roadPct ?? 0;
-      $('narrowLabel').textContent = `전용 ${bikePct}% · 겸용 ${sharedPct}% · 골목 ${alleyPct}%`;
-      $('majorLabel').textContent = `차도 ${roadPct}% · 인도 ${sidewalkPct}%`;
       $('barBike').style.width = `${bikePct}%`;
       if ($('barSharedBike')) $('barSharedBike').style.width = `${sharedPct}%`;
       $('barAlley').style.width = `${alleyPct}%`;
@@ -1899,7 +1893,7 @@ import {
         legendEl.replaceChildren();
         for (const [key, pct] of legendItems) {
           const meta = ROAD_TYPE_META[key];
-          if (!meta) continue;
+          if (!meta || pct < 1) continue;
           const item = document.createElement('span');
           item.className = 'road-legend-item';
           item.innerHTML = `<span class="road-legend-swatch" style="background:${meta.color}"></span>${meta.label} ${pct}%`;
@@ -1912,9 +1906,10 @@ import {
 
     const avoided = Array.isArray(route.avoidedCrowdedZones) ? route.avoidedCrowdedZones : [];
     const avoidedPrefix = avoided.length
-      ? `🚫 ${avoided.slice(0, 2).map((z) => z.name).join('·')}${avoided.length > 2 ? ` 등 ${avoided.length}곳` : ''} 시장·혼잡길 우회 · `
+      ? `🚫 ${avoided.slice(0, 2).map((z) => z.name).join('·')}${avoided.length > 2 ? ` 등 ${avoided.length}곳` : ''} 우회 · `
       : '';
-    $('routeNote').textContent = `${avoidedPrefix}${route.desc} (${route.engine})`;
+    $('routeNote').classList.remove('is-expanded');
+    $('routeNote').textContent = `${avoidedPrefix}${route.desc}`;
     updateSaveFavButtonState();
   }
 
