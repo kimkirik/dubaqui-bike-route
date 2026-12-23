@@ -300,6 +300,15 @@ export function createVoiceNavigator(options = {}) {
     return emit(intro, true);
   }
 
+  function onReroutingStart() {
+    if (!active || !enabled) return '';
+    const now = nowFn();
+    if (offRouteLastAt !== 0 && now - offRouteLastAt < 12000) return '';
+    offRouteLastAt = now;
+    lastTurnSpokenAt = now;
+    return emit('경로를 벗어나 새 경로를 찾고 있습니다.', true);
+  }
+
   function onReroute(route) {
     reset(route);
     if (!active) return '';
@@ -307,7 +316,7 @@ export function createVoiceNavigator(options = {}) {
     return emit('경로를 재탐색했습니다. 새 경로로 안내를 이어갑니다.', true);
   }
 
-  function onProgress({ bestIdx, bestDist, remainM, nextStep, distToTurn, route }) {
+  function onProgress({ bestIdx, bestDist, remainM, nextStep, distToTurn, route, isOffRoute = false, isRerouting = false }) {
     if (!active || !enabled || !route?.line?.length) return null;
     if (route !== currentRoute) {
       reset(route);
@@ -321,11 +330,13 @@ export function createVoiceNavigator(options = {}) {
       return emit('목적지 부근에 도착했습니다. 안전하게 주행을 마무리하세요.', true);
     }
 
-    if (bestDist > 85) {
+    if (isRerouting) return null;
+
+    if (isOffRoute || bestDist > 45) {
       if (offRouteLastAt === 0 || now - offRouteLastAt >= 20000) {
         offRouteLastAt = now;
         lastTurnSpokenAt = now;
-        return emit('경로를 벗어났습니다. 재탐색 버튼을 눌러주세요.', true);
+        return emit('경로를 벗어났습니다. 새 경로를 찾는 중입니다.', true);
       }
       return null;
     }
@@ -411,6 +422,7 @@ export function createVoiceNavigator(options = {}) {
     isEnabled,
     setEnabled,
     start,
+    onReroutingStart,
     onReroute,
     onProgress,
     repeatCurrent,

@@ -276,6 +276,10 @@ import {
   let lastGoodGpsFix = null;
   let lastGpsFixAt = 0;
   let navLastRouteIdx = -1;
+  let offRouteSince = 0;
+  let isRerouting = false;
+  let lastAutoRerouteAt = 0;
+  let viaPassed = false;
   let navHeadingUp = true;
   let navAutoFollow = true;
   let navZoom = 18;
@@ -471,7 +475,7 @@ import {
       .bindTooltip(spec.title, { direction: 'top', offset: [0, -14] });
 
     if (pan) map.setView([point.lat, point.lng], Math.max(map.getZoom(), 15));
-    syncSearchMiniBar();
+    if (!isNavigating) syncSearchMiniBar();
     updateSaveFavButtonState();
   }
 
@@ -2075,7 +2079,7 @@ import {
     }
 
     const waypoints = [locations.start];
-    if (viaEnabled && locations.via) waypoints.push(locations.via);
+    if (viaEnabled && locations.via && !(fromNavReroute && viaPassed)) waypoints.push(locations.via);
     waypoints.push(locations.end);
 
     const prefs = readPreferences();
@@ -2193,17 +2197,22 @@ import {
         setNotice('경로 서버 응답이 지연되어 최근 캐시 경로를 대신 표시했어요.');
       } else {
         $('routeLoadingPill').hidden = true;
-        $('resultCard').hidden = true;
-        shellEl.classList.remove('has-result', 'result-collapsed');
-        if (!fromNavReroute && !isNavigating) {
+        if (fromNavReroute || isNavigating) {
+          $('navTurnIcon').textContent = '!';
+          $('navTurnText').textContent = '경로 재설정에 실패했어요';
+          $('navSubText').textContent = '잠시 후 다시 시도하거나 재탐색을 눌러주세요.';
+          $('navRerouteBtn').hidden = false;
+        } else {
+          $('resultCard').hidden = true;
+          shellEl.classList.remove('has-result', 'result-collapsed');
           setSearchCardOpen(true);
+          setNotice(
+            err.name === 'AbortError'
+              ? '경로 계산 시간이 길어 중단했어요. 잠시 뒤 다시 시도해 주세요.'
+              : '자전거 경로를 찾지 못했어요. 출발지·도착지 위치를 조금 옮겨 다시 시도해 주세요.',
+            true
+          );
         }
-        setNotice(
-          err.name === 'AbortError'
-            ? '경로 계산 시간이 길어 중단했어요. 잠시 뒤 다시 시도해 주세요.'
-            : '자전거 경로를 찾지 못했어요. 출발지·도착지 위치를 조금 옮겨 다시 시도해 주세요.',
-          true
-        );
       }
     } finally {
       if (searchSeq === routeSearchSeq) {
@@ -2448,9 +2457,20 @@ import {
       map.setView([displayLat, displayLng], navZoom, { animate: true, duration: 0.45 });
     }
 
+    if (viaEnabled && locations.via && !viaPassed) {
+      if (haversineMeters(lat, lng, locations.via.lat, locations.via.lng) <= 55) {
+        viaPassed = true;
+      }
+    }
+
+    if (isRerouting) {
+      return;
+    }
+
     $('navRemain').textContent = formatShortDistance(remainM);
 
     if (remainM < 30) {
+      offRouteSince = 0;
       $('navTurnIcon').textContent = '🏁';
       $('navTurnText').textContent = '목적지 부근에 도착했어요!';
       $('navSubText').textContent = '안전하게 주행을 마무리하세요.';
@@ -2459,15 +2479,23 @@ import {
       return;
     }
 
-    if (bestDist > 85) {
+    const offRouteThreshold = Math.max(45, Number.isFinite(accuracy) ? accuracy + 15 : 45);
+    if (bestDist > offRouteThreshold) {
+      if (!offRouteSince) offRouteSince = now;
+      const offMs = now - offRouteSince;
       $('navTurnIcon').textContent = '!';
       $('navTurnText').textContent = '경로를 벗어났어요';
-      $('navSubText').textContent = `경로에서 약 ${Math.round(bestDist)}m 이탈 · 재탐색을 눌러주세요`;
+      if (offMs >= 3500 && now - lastAutoRerouteAt >= 12000) {
+        triggerNavReroute(false);
+        return;
+      }
+      $('navSubText').textContent = `경로에서 약 ${Math.round(bestDist)}m 이탈 · 곧 자동 재탐색합니다`;
       $('navRerouteBtn').hidden = false;
-      voiceNav.onProgress({ bestIdx, bestDist, remainM, nextStep: null, distToTurn: 0, route });
+      voiceNav.onProgress({ bestIdx, bestDist, remainM, nextStep: null, distToTurn: 0, route, isOffRoute: true, isRerouting });
       return;
     }
 
+    offRouteSince = 0;
     $('navRerouteBtn').hidden = true;
 
     const nextStep = (route.steps || []).find((s) => s.index > bestIdx);
@@ -2564,6 +2592,26 @@ import {
     }
   }
 
+  async function triggerNavReroute(manual = false) {
+    if (!isNavigating || !lastGpsPos || isRerouting) return;
+    isRerouting = true;
+    lastAutoRerouteAt = Date.now();
+    offRouteSince = 0;
+
+    $('navTurnIcon').textContent = '↻';
+    $('navTurnText').textContent = '새 경로를 찾고 있어요…';
+    $('navSubText').textContent = '현재 위치 기준으로 경로를 재설정하는 중';
+    $('navRerouteBtn').hidden = true;
+    if (!manual) voiceNav.onReroutingStart();
+
+    try {
+      setPoint('start', lastGpsPos, '현재 위치');
+      await runRouteSearch(true);
+    } finally {
+      isRerouting = false;
+    }
+  }
+
   async function startNavigation() {
     const route = getSelectedRoute();
     if (!route) return;
@@ -2572,6 +2620,10 @@ import {
     navAutoFollow = true;
     navZoom = 18;
     navLastRouteIdx = -1;
+    offRouteSince = 0;
+    isRerouting = false;
+    lastAutoRerouteAt = 0;
+    viaPassed = false;
     lastGoodGpsFix = null;
     lastGpsFixAt = 0;
 
@@ -2657,6 +2709,9 @@ import {
   function stopNavigation() {
     if (!isNavigating) return;
     isNavigating = false;
+    offRouteSince = 0;
+    isRerouting = false;
+    viaPassed = false;
     navHeadingUp = false;
     navAutoFollow = false;
     voiceNav.stop();
@@ -2777,8 +2832,6 @@ import {
     }
   });
   $('navRerouteBtn').addEventListener('click', () => {
-    if (!lastGpsPos) return;
-    setPoint('start', lastGpsPos, '현재 위치');
-    runRouteSearch(true);
+    triggerNavReroute(true);
   });
 })();
